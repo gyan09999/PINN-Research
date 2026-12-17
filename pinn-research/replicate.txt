@@ -1,0 +1,12 @@
+Research compendium • Supporting data
+The review refers to studies by ID. Source_matrix.csv lists the cited version, title and URL. The second study in each pairing is identified by its ID. A citation here records one work, irrespective of how many comparisons mention it.
+
+Contents.csv gives the full register. Deletion_index.csv lists all comparisons on pp. 61–200. Coverage, bound and switch variables are fractions. Changes subtract the five-model value from the four-model value. Case_index.csv maps pages 201–1000 to problem inputs. In robust/cases.csv the first 100 rows per family are development cases, the next 300 are calibration cases and the last 200 are the test cases in this volume.
+
+To reproduce the detailed atlas, extract the archive and work from its root with Python 3.12. Install the dependencies in robust/requirements.txt and PyMuPDF. The report renderer uses the DejaVu fonts in /usr/share/fonts/truetype/dejavu. A Linux runtime is recommended. The frozen weights and original CSVs are supplied. No model retraining or external requests are needed.
+
+1. Run python data.py. It writes the atlas cache and checks 168 primary configurations against robust/results.csv. The original experiment.py resolves paths relative to its working directory.
+2. Run python book.py. It builds the full compendium. The atlas and other directories are included in the archive. Margin checks compare individual decisions before and after deletion. Allow several minutes.
+3. Run python qa.py to extract the reading edition and abstract. The inspection contact sheets are written in /tmp. The two extracts retain references to full-volume page numbers. Cross-volume jumps require the full file.
+
+The seven fields are not independent replications. The per-case plots are diagnostic figures from the project and should never be counted as separate sources or publications. The study register is a narrative selection with some provisional bibliographic records. Check the cited versions before formal submission. The single-time estimator trial does not certify uniform coverage or independence across grid points.

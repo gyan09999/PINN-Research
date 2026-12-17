@@ -1,0 +1,63 @@
+#%% 6  |  Independent assessment
+# The same 8,192 unseen points test the differential inequality for every model. We also test 1,024 unseen space-time rectangles, integrating entropy fluxes along all four faces with 12-point Gauss quadrature. The signed net outward flux divided by box area should be nonnegative. RMS below refers to the root mean square of the negative part only. The analytical solution enters only the field error calculation.
+#%%
+import csv
+test_rng = np.random.default_rng(321)
+test = test_rng.uniform([h,h],[1-h,.24-h],(8192,2))
+centre = test_rng.uniform([.03,.015],[.97,.225],(1024,2))
+dx,dt = test_rng.uniform([.005,.003],[.03,.015],centre.shape).T
+nodes,quad = np.polynomial.legendre.leggauss(12)
+def violations(w):
+    parts = np.split(forward(w,stencil(test))[0],4)
+    local = production(parts)[0]
+    def face(axis,sign):
+        pts = np.repeat(centre[:,None,:],len(nodes),axis=1)
+        pts[:,:,axis] += sign*[dx,dt][axis][:,None]
+        pts[:,:,1-axis] += [dt,dx][axis][:,None]*nodes
+        y = forward(w,pts.reshape(-1,2))[0]
+        return entropy(y,axis==0)[0].reshape(len(centre),-1)@(quad/2)
+    box = (face(0,1)-face(0,-1))/(2*dx)+(face(1,1)-face(1,-1))/(2*dt)
+    return [np.sqrt(np.mean(np.minimum(z,0)**2)) for z in (local,box)]
+x = (np.arange(800)+.5)/800
+def profile(w,t):
+    return forward(w,np.column_stack([x,0*x+t]))[0].T
+rows = []
+with threadpool_limits(limits=1):
+    for (seed,k),w in models.items():
+        tests = violations(w)
+        for t in [.05,.1,T]:
+            pred = profile(w,t)
+            err = abs(pred-exact(x,t)).mean(axis=1)
+            balance = state(pred.T).mean(axis=0)-np.array([.5625,.9*t,.55/(g-1)])
+            rows.append([seed,k,t,*tests,*err,*balance])
+with open('Entropy_metrics.csv','w',newline='') as f:
+    writer = csv.writer(f)
+    writer.writerow('seed weight time point_negative_rms box_negative_rms density_MAE velocity_MAE pressure_MAE mass_error momentum_error energy_error'.split())
+    writer.writerows(rows)
+r = np.array(rows)
+print('Seed, weight, time, point RMS, box RMS, density, velocity, pressure MAE')
+print(r[r[:,2]==T,:8])
+stats = np.array([np.median(r[(r[:,1]==k)&(r[:,2]==T),3:8],axis=0) for k in weights])
+print('Medians',stats)
+#%% 7  |  Interpret the results
+# Each dot represents one initialisation. The bars show medians. Lower is better on both panels. Entropy violations and profile errors measure different properties. Neither a finite collection of tests nor a penalty proves the inequality everywhere.
+#%%
+fig,axes = plt.subplots(1,2,figsize=(10,4.7))
+fig.subplots_adjust(top=.73,bottom=.16,wspace=.30)
+fig.suptitle('Sod tube   /   Does the entropy penalty help?',fontsize=16,y=.97)
+for ax,start,labels,title in zip(axes,[0,2],[['Points','Boxes'],['Density','Velocity','Pressure']],['Negative entropy production • RMS',f'Mean absolute error at t = {T:.2f}']):
+    for k,col,name in [(0,'#526680','Standard'),(1,'#008376','Entropy penalty')]:
+        pos = np.arange(len(labels))+(k-.5)*.37
+        ax.bar(pos,stats[k,start:start+len(labels)],width=.34,color=col,label=name)
+        vals = r[(r[:,1]==k)&(r[:,2]==T),3+start:3+start+len(labels)]
+        for j,line in enumerate(vals):
+            ax.scatter(pos+.055*(j-1),line,s=24,facecolor='white',edgecolor='#152b44',zorder=3)
+    ax.set_xticks(range(len(labels)),labels)
+    ax.set_title(title,fontsize=11,pad=12)
+    ax.spines[['top','right']].set_visible(False)
+    ax.set_axisbelow(True)
+    ax.grid(axis='y',alpha=.22)
+fig.legend(*axes[0].get_legend_handles_labels(),loc='upper center',bbox_to_anchor=(.5,.91),ncol=2,frameon=False)
+fig.text(.5,.03,'Bars show medians. Dots show the three training runs per model.',ha='center',fontsize=10)
+plt.savefig('Entropy.png',dpi=150)
+plt.show()
