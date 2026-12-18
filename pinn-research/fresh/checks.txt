@@ -1,0 +1,4 @@
+All 240 objectives and gradients finite. Eight final directional checks passed.
+No overlap with ../robust/cases.csv
+No overlap with ../validate/cases.csv
+Deletion and random baseline checks passed.
